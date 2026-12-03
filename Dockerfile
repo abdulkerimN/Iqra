@@ -1,24 +1,14 @@
+FROM python:3.11-slim
 
-# Use an official lightweight Python image
-FROM python:3.12-slim
-
-# Set the working directory inside the container
+# Set working directory
 WORKDIR /app
 
-# Prevent Python from generating cache files
-ENV PYTHONDONTWRITEBYTECODE=1
-
-# Display Python logs immediately
-ENV PYTHONUNBUFFERED=1
-
-# Copy dependency list
+# Install dependencies (do this first for docker layer caching)
 COPY requirements.txt .
-
-# Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the project files
+# Copy the rest of your app's source code
 COPY . .
 
-# Start the Telegram bot
+# Run your bot script
 CMD ["python", "bot.py"]
