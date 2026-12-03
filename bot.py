@@ -1,5 +1,5 @@
-
 import os
+import html
 import random
 import logging
 
@@ -25,53 +25,60 @@ TOKEN = os.getenv("TOKEN")
 # Configure logging
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
+    level=logging.INFO,
 )
 
 logger = logging.getLogger(__name__)
 
 
+HELP_BUTTON = "ℹ️ Help"
+
 # Main menu keyboard
 MAIN_MENU = ReplyKeyboardMarkup(
     [
         ["📖 Quran & Knowledge", "🌙 Daily Reminder"],
-        ["ℹ️ Help", "🏠 Main Menu"]
+        [HELP_BUTTON, "🏠 Main Menu"],
     ],
-    resize_keyboard=True
+    resize_keyboard=True,
 )
 
 
 # Format and send an Islamic reminder
-async def send_reminder(update, context, messages, edit=False):
+async def send_reminder(update: Update, context: ContextTypes.DEFAULT_TYPE, messages, edit=False):
     reminder = random.choice(messages)
 
+    r_type = html.escape(str(reminder["type"]))
+    r_arabic = html.escape(str(reminder["arabic"]))
+    r_english = html.escape(str(reminder["english"]))
+    r_reference = html.escape(str(reminder["reference"]))
+
     message = (
-        f"✨ <b>{reminder['type']}</b>\n\n"
-        f"<b>{reminder['arabic']}</b>\n\n"
-        f"{reminder['english']}\n\n"
-        f"📚 <i>{reminder['reference']}</i>"
+        f"✨ <b>{r_type}</b>\n\n"
+        f"<b>{r_arabic}</b>\n\n"
+        f"{r_english}\n\n"
+        f"📚 <i>{r_reference}</i>"
     )
 
     keyboard = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
                 "🔄 Another Reminder",
-                callback_data="another"
+                callback_data="another",
             )
         ]
     ])
 
-    if edit:
+    if edit and update.callback_query:
         await update.callback_query.edit_message_text(
             text=message,
             reply_markup=keyboard,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
-    else:
+    elif update.message:
         await update.message.reply_text(
             text=message,
             reply_markup=keyboard,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
 
 
@@ -90,7 +97,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         welcome_message,
         reply_markup=MAIN_MENU,
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
@@ -108,7 +115,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         help_message,
         reply_markup=MAIN_MENU,
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
@@ -123,10 +130,7 @@ async def motivate(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # Handle the "Another Reminder" button
-async def another_reminder(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
+async def another_reminder(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
 
@@ -134,15 +138,12 @@ async def another_reminder(
         update,
         context,
         STUDY_TIPS + MOTIVATIONS,
-        edit=True
+        edit=True,
     )
 
 
 # Handle main menu buttons
-async def handle_message(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
 
     if text == "📖 Quran & Knowledge":
@@ -151,7 +152,7 @@ async def handle_message(
     elif text == "🌙 Daily Reminder":
         await motivate(update, context)
 
-    elif text == "ℹ️ Help":
+    elif text == HELP_BUTTON:
         await help_command(update, context)
 
     elif text == "🏠 Main Menu":
@@ -160,7 +161,7 @@ async def handle_message(
     else:
         await update.message.reply_text(
             "Please choose an option from the menu below.",
-            reply_markup=MAIN_MENU
+            reply_markup=MAIN_MENU,
         )
 
 
